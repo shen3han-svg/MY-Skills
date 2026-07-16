@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>售后工单管理 — b-end-prototype 示例</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css" />
+<style>
+:root {
+  /* 主色 */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  /* 语义色 - 成功 */
+  --success-border: #B7EB8F; --success-bg: #F6FFED; --success-text: #2E5C1A; --success-icon: #8BC34A;
+  /* 语义色 - 错误/危险 */
+  --danger-border: #FFA39E; --danger-bg: #FFF0EE; --danger-text: #8B1A1A; --danger-icon: #FF6B5E;
+  /* 语义色 - 警告 */
+  --warn-border: #FFE58F; --warn-bg: #FFFBE6; --warn-text: #7A5A00; --warn-icon: #FFC107;
+  /* 任务状态色 - 流程阶段（边框=底色，字体色区分语义） */
+  --status-pass-border: #F8FDF5; --status-pass-bg: #F8FDF5; --status-pass-text: #52C41A;
+  --status-reject-border: #FEF2F1; --status-reject-bg: #FEF2F1; --status-reject-text: #FE2E2E;
+  --status-pending-border: #FFF8D6; --status-pending-bg: #FFF8D6; --status-pending-text: #FF8308;
+  --status-ext-border: #DBECFB; --status-ext-bg: #DBECFB; --status-ext-text: #257EF4;
+  /* 文字 */
+  --text-title: #0f172a; --text-main: #1e293b; --text-body: #475569; --text-muted: #94a3b8;
+  /* 背景与边框 */
+  --bg-page: #f1f5f9; --bg-card: #ffffff; --bg-border: #e2e8f0; --bg-divider: #eef2f6;
+  /* 侧边栏 */
+  --side-bg: #0f172a; --side-text: #cbd5e1; --side-active: #2563eb; --side-hover: #1e293b;
+  /* 表格 */
+  --table-head-bg: #f8fafc; --table-row-hover: #f8fafc;
+  /* 尺寸 */
+  --sidebar-w: 240px; --sidebar-w-collapsed: 72px; --topbar-h: 64px; --radius: 12px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg-page); color: var(--text-body); font-size: 14px; line-height: 1.5; }
+
+/* ---------- 布局 ---------- */
+.app { display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: var(--sidebar-w); background: var(--side-bg); color: var(--side-text); transition: width .2s; flex-shrink: 0; display: flex; flex-direction: column; }
+.sidebar.collapsed { width: var(--sidebar-w-collapsed); }
+.side-logo { height: var(--topbar-h); display: flex; align-items: center; gap: 10px; padding: 0 20px; color: #fff; font-weight: 600; font-size: 16px; border-bottom: 1px solid #1e293b; }
+.side-logo .logo-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--color-primary); display: grid; place-items: center; color: #fff; flex-shrink: 0; }
+.side-group { padding: 16px 0; }
+.side-group-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #64748b; padding: 0 20px; margin-bottom: 8px; }
+.sidebar.collapsed .side-group-title { opacity: 0; }
+.side-item { display: flex; align-items: center; gap: 12px; padding: 10px 20px; color: var(--side-text); cursor: pointer; white-space: nowrap; position: relative; }
+.side-item:hover { background: var(--side-hover); }
+.side-item.active { background: var(--side-active); color: #fff; }
+.side-item i { width: 20px; text-align: center; flex-shrink: 0; }
+.sidebar.collapsed .side-item span { display: none; }
+
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { height: var(--topbar-h); background: var(--bg-card); border-bottom: 1px solid var(--bg-border); display: flex; align-items: center; padding: 0 20px; gap: 16px; flex-shrink: 0; }
+.topbar .collapse-btn { background: none; border: none; font-size: 18px; color: var(--text-body); cursor: pointer; }
+.topbar .search { position: relative; flex: 1; max-width: 420px; }
+.topbar .search input { width: 100%; height: 38px; border: 1px solid var(--bg-border); border-radius: 8px; padding: 0 12px 0 36px; font-size: 14px; background: var(--bg-page); }
+.topbar .search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.topbar .search .kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-muted); border: 1px solid var(--bg-border); border-radius: 4px; padding: 1px 6px; }
+.topbar .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.topbar .bell { position: relative; color: var(--text-body); cursor: pointer; }
+.topbar .bell .dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: var(--danger-icon); border-radius: 50%; }
+.topbar .user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.topbar .user .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--color-primary); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.topbar .user .name { color: var(--text-main); font-weight: 500; }
+.content { flex: 1; overflow: auto; padding: 24px 28px; }
+
+/* ---------- 统计卡片（图标居左） ---------- */
+.page-title { font-size: 20px; font-weight: 600; color: var(--text-title); margin-bottom: 18px; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: var(--bg-card); border: 1px solid var(--bg-border); border-radius: var(--radius); padding: 18px 20px; display: flex; align-items: center; gap: 16px; }
+.stat-meta { display: flex; flex-direction: column; min-width: 0; }
+.stat-label { font-size: 13px; color: var(--text-body); }
+.stat-value { font-size: 24px; font-weight: 700; color: var(--text-title); margin: 6px 0 4px; }
+.stat-trend { font-size: 12px; }
+.stat-trend.up { color: var(--success-text); }
+.stat-trend.down { color: var(--danger-text); }
+.stat-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; }
+
+/* ---------- 面板 + 工具栏 ---------- */
+.panel { background: var(--bg-card); border: 1px solid var(--bg-border); border-radius: var(--radius); overflow: hidden; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; }
+.input { height: 36px; border: 1px solid var(--bg-border); border-radius: 8px; padding: 0 12px; font-size: 14px; color: var(--text-main); background: #fff; }
+.input:focus { outline: none; border-color: var(--color-primary); }
+.actions { display: flex; gap: 10px; }
+.btn { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font); }
+.btn.primary { background: var(--color-primary); color: #fff; }
+.btn.primary:hover { background: var(--color-primary-hover); }
+.btn.ghost { background: #fff; border-color: var(--bg-border); color: var(--text-main); }
+.btn.ghost:hover { background: var(--bg-page); }
+.btn.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+.btn.danger:hover { background: #ffe3df; }
+.btn:active { transform: translateY(1px); }
+
+/* ---------- 表格 ---------- */
+.table-wrap { overflow-x: auto; }
+table.data-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+.data-table th, .data-table td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--bg-divider); white-space: nowrap; }
+.data-table th.num, .data-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table thead th { background: var(--table-head-bg); color: var(--text-body); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.data-table tbody tr { color: var(--text-main); }
+.data-table tbody tr:hover { background: var(--table-row-hover); }
+.data-table tbody tr.selected { background: #eff6ff; }
+.col-check { width: 44px; }
+.col-op { width: 130px; }
+.cell-ellipsis { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.tag { display: inline-block; border: 1px solid transparent; border-radius: 30px; padding: 2px 12px; font-size: 12px; font-weight: 500; }
+.tag.blue { background: #eff6ff; color: var(--color-primary); }
+.tag.success { background: var(--success-bg); color: var(--success-text); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-text); }
+.tag.danger { background: var(--danger-bg); color: var(--danger-text); }
+.tag.pass { background: var(--status-pass-bg); border-color: var(--status-pass-border); color: var(--status-pass-text); }
+.tag.reject { background: var(--status-reject-bg); border-color: var(--status-reject-border); color: var(--status-reject-text); }
+.tag.pending { background: var(--status-pending-bg); border-color: var(--status-pending-border); color: var(--status-pending-text); }
+.tag.ext { background: var(--status-ext-bg); border-color: var(--status-ext-border); color: var(--status-ext-text); }
+.op-btn { width: 30px; height: 30px; border: none; background: none; border-radius: 6px; cursor: pointer; color: var(--text-body); font-size: 14px; }
+.op-btn:hover { background: var(--bg-page); }
+.op-btn.del:hover { background: var(--danger-bg); color: var(--danger-text); }
+
+/* ---------- 分页 ---------- */
+.pagination { display: flex; align-items: center; gap: 12px; padding: 14px 20px; justify-content: flex-end; }
+.pagination .total { color: var(--text-muted); font-size: 13px; }
+.pagination .page-size { height: 32px; }
+.page-btn { width: 32px; height: 32px; border: 1px solid var(--bg-border); background: #fff; border-radius: 8px; cursor: pointer; color: var(--text-body); }
+.page-btn:hover { background: var(--bg-page); }
+.page-now { font-size: 13px; color: var(--text-main); }
+
+/* ---------- 弹窗 ---------- */
+.modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); backdrop-filter: blur(2px); display: grid; place-items: center; z-index: 100; }
+.modal-mask[hidden] { display: none; }
+.modal { background: #fff; border-radius: 14px; width: 520px; max-width: 92vw; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.modal.confirm { width: 400px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--bg-divider); font-size: 16px; font-weight: 600; color: var(--text-title); }
+.modal-head i { cursor: pointer; color: var(--text-muted); }
+.modal-body { padding: 22px; }
+.modal-body.center { text-align: center; }
+.modal-foot { padding: 16px 22px; border-top: 1px solid var(--bg-divider); display: flex; justify-content: flex-end; gap: 10px; }
+.modal-foot.center { justify-content: center; }
+.field { display: block; margin-bottom: 16px; }
+.field > span.lbl { display: block; font-size: 13px; color: var(--text-main); margin-bottom: 6px; }
+.field .req { color: var(--danger-text); margin-right: 2px; }
+.field .input { width: 100%; }
+.field .err { display: none; font-size: 12px; color: var(--danger-text); margin-top: 4px; }
+.input.invalid { border-color: var(--danger-border); }
+.input.invalid + .err { display: block; }
+.danger-icon { font-size: 40px; color: var(--warn-icon); margin-bottom: 12px; }
+
+/* ---------- 骨架屏 / 空状态 / Toast ---------- */
+.skeleton-bar { height: 16px; border-radius: 6px; background: linear-gradient(90deg,#eef2f6 25%,#e2e8f0 37%,#eef2f6 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+@keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.empty { padding: 60px 0; text-align: center; color: var(--text-muted); }
+.empty i { font-size: 40px; margin-bottom: 12px; }
+.toast-wrap { position: fixed; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 200; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.12); animation: slideIn .25s ease; }
+.toast.success { background: var(--success-bg); color: var(--success-text); }
+.toast.success i { color: var(--success-icon); }
+.toast.error { background: var(--danger-bg); color: var(--danger-text); }
+.toast.error i { color: var(--danger-icon); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-logo"><span class="logo-mark"><i class="fa-solid fa-headset"></i></span><span>售后服务中心</span></div>
+    <div class="side-group">
+      <div class="side-group-title">工单处理</div>
+      <div class="side-item active"><i class="fa-solid fa-ticket"></i><span>售后工单</span></div>
+      <div class="side-item"><i class="fa-solid fa-rotate-left"></i><span>退换货</span></div>
+      <div class="side-item"><i class="fa-solid fa-comments"></i><span>客户评价</span></div>
+    </div>
+    <div class="side-group">
+      <div class="side-group-title">系统</div>
+      <div class="side-item"><i class="fa-solid fa-gear"></i><span>规则配置</span></div>
+    </div>
+  </aside>
+
+  <!-- 主区域 -->
+  <div class="main">
+    <header class="topbar">
+      <button class="collapse-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <div class="search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input placeholder="搜索工单编号 / 客户名称" />
+        <span class="kbd">⌘K</span>
+      </div>
+      <div class="right">
+        <div class="bell"><i class="fa-regular fa-bell"></i><span class="dot"></span></div>
+        <div class="user"><span class="avatar">SS</span><span class="name">申山</span><i class="fa-solid fa-caret-down"></i></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <h1 class="page-title">售后工单管理</h1>
+      <!-- 统计卡片：图标居左 + 状态色呼应 -->
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon" style="background:var(--status-pending-bg);color:var(--status-pending-text)"><i class="fa-solid fa-hourglass-half"></i></div><div class="stat-meta"><div class="stat-label">待审核</div><div class="stat-value">38</div><div class="stat-trend up">↑ 6 待处理</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:var(--status-pass-bg);color:var(--status-pass-text)"><i class="fa-solid fa-circle-check"></i></div><div class="stat-meta"><div class="stat-label">已通过</div><div class="stat-value">1,026</div><div class="stat-trend up">↑ 11.2%</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:var(--status-reject-bg);color:var(--status-reject-text)"><i class="fa-solid fa-circle-xmark"></i></div><div class="stat-meta"><div class="stat-label">已拒绝</div><div class="stat-value">214</div><div class="stat-trend down">↓ 3.1%</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:var(--status-ext-bg);color:var(--status-ext-text)"><i class="fa-solid fa-arrow-up-right-dots"></i></div><div class="stat-meta"><div class="stat-label">已升级</div><div class="stat-value">6</div><div class="stat-trend up">↑ 2 高危</div></div></div>
+      </div>
+
+      <!-- 面板 -->
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filters">
+            <select class="input" id="filterStatus">
+              <option value="">全部状态</option>
+              <option value="pending">审核中</option>
+              <option value="pass">已通过</option>
+              <option value="reject">已拒绝</option>
+              <option value="ext">已升级</option>
+            </select>
+            <input class="input" id="filterKw" placeholder="搜索编号 / 客户" oninput="renderTable()" />
+          </div>
+          <div class="actions">
+            <button class="btn ghost"><i class="fa-solid fa-download"></i> 导出</button>
+            <button class="btn primary" onclick="openCreate()"><i class="fa-solid fa-plus"></i> 新建工单</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" id="checkAll" onchange="toggleAll(this)" /></th>
+                <th>工单编号</th><th>客户 / 问题</th><th>状态</th><th>处理人</th><th class="num">赔付金额</th><th>更新时间</th><th class="col-op">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span class="total">共 <span id="total">0</span> 条</span>
+          <select class="input page-size"><option>10</option><option>20</option><option>50</option></select>
+          <button class="page-btn">‹</button>
+          <span class="page-now">1 / 1</span>
+          <button class="page-btn">›</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 新建/编辑弹窗 -->
+<div class="modal-mask" id="formModal" hidden>
+  <div class="modal">
+    <div class="modal-head"><span id="formTitle">新建工单</span><i class="fa-solid fa-xmark" onclick="closeModal()"></i></div>
+    <div class="modal-body">
+      <label class="field"><span class="lbl"><span class="req">*</span>客户 / 问题描述</span>
+        <input class="input" id="f-name" placeholder="请输入问题描述" />
+        <span class="err">请输入问题描述</span>
+      </label>
+      <label class="field"><span class="lbl"><span class="req">*</span>处理人</span>
+        <input class="input" id="f-owner" placeholder="请输入处理人" />
+        <span class="err">请输入处理人</span>
+      </label>
+      <label class="field"><span class="lbl">赔付金额</span>
+        <input class="input" id="f-amount" type="number" placeholder="0.00" />
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="submitForm()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 危险确认弹窗 -->
+<div class="modal-mask" id="confirmModal" hidden>
+  <div class="modal confirm">
+    <div class="modal-body center">
+      <i class="fa-solid fa-triangle-exclamation danger-icon"></i>
+      <p style="color:var(--text-main)">确认删除该条工单？此操作不可撤销。</p>
+    </div>
+    <div class="modal-foot center">
+      <button class="btn ghost" onclick="closeConfirm()">取消</button>
+      <button class="btn danger" onclick="doDelete()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ---------- 模拟数据（赔付金额右对齐 + 等宽数字） ----------
+const STATUS = {
+  pending: { label: '审核中', cls: 'pending' },
+  pass:    { label: '已通过', cls: 'pass' },
+  reject:  { label: '已拒绝', cls: 'reject' },
+  ext:     { label: '已升级', cls: 'ext' },
+};
+let rows = [
+  { id: 'AS-20260701', name: '0330pro 屏幕闪烁异常', status: 'pending', owner: '张伟', amount: 1280.00, time: '2026-07-16 09:24:11' },
+  { id: 'AS-20260702', name: '客户申请发票重开', status: 'pass', owner: '李娜', amount: 0.00, time: '2026-07-15 18:02:40' },
+  { id: 'AS-20260703', name: '计费模块回归验证争议', status: 'ext', owner: '王强', amount: 25600.00, time: '2026-07-15 14:11:09' },
+  { id: 'AS-20260704', name: '物流延迟导致超时赔付', status: 'reject', owner: '赵敏', amount: 0.00, time: '2026-07-14 11:47:03' },
+  { id: 'AS-20260705', name: 'X200 充电接口松动', status: 'pending', owner: '张伟', amount: 320.00, time: '2026-07-14 09:30:55' },
+  { id: 'AS-20260706', name: '会员权益误扣费补偿', status: 'pass', owner: '李娜', amount: 99.00, time: '2026-07-13 20:05:12' },
+  { id: 'AS-20260707', name: '批量退货质检不通过升级', status: 'ext', owner: '陈晨', amount: 8800.00, time: '2026-07-13 16:42:31' },
+  { id: 'AS-20260708', name: '非保修范围拒赔', status: 'reject', owner: '赵敏', amount: 0.00, time: '2026-07-12 13:18:47' },
+  { id: 'AS-20260709', name: '固件升级失败回滚', status: 'pass', owner: '王强', amount: 0.00, time: '2026-07-12 10:55:20' },
+  { id: 'AS-20260710', name: '配件缺货延期发货赔付', status: 'pending', owner: '陈晨', amount: 158.00, time: '2026-07-11 15:09:38' },
+];
+const fmtMoney = v => '¥' + Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ---------- 渲染 ----------
+function renderTable() {
+  const tbody = document.getElementById('tbody');
+  const kw = (document.getElementById('filterKw')?.value || '').trim().toLowerCase();
+  const st = document.getElementById('filterStatus')?.value || '';
+  const list = rows.filter(r => (!st || r.status === st) && (!kw || (r.id + r.name + r.owner).toLowerCase().includes(kw)));
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><i class="fa-regular fa-folder-open"></i><p>暂无数据</p></div></td></tr>';
+    document.getElementById('total').textContent = '0';
+    return;
+  }
+  tbody.innerHTML = list.map(r => {
+    const s = STATUS[r.status];
+    return `<tr>
+      <td class="col-check"><input type="checkbox" class="row-check" onchange="syncCheck()" /></td>
+      <td>${r.id}</td>
+      <td class="cell-ellipsis" title="${r.name}">${r.name}</td>
+      <td><span class="tag ${s.cls}">${s.label}</span></td>
+      <td>${r.owner}</td>
+      <td class="num">${fmtMoney(r.amount)}</td>
+      <td>${r.time}</td>
+      <td class="col-op">
+        <button class="op-btn" title="查看"><i class="fa-solid fa-eye"></i></button>
+        <button class="op-btn" title="编辑" onclick="openCreate('${r.id}')"><i class="fa-solid fa-pen"></i></button>
+        <button class="op-btn del" title="删除" onclick="openConfirm('${r.id}')"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('total').textContent = list.length;
+}
+
+// ---------- 侧边栏 ----------
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+
+// ---------- 全选 ----------
+function toggleAll(src) { document.querySelectorAll('.row-check').forEach(c => c.checked = src.checked); }
+function syncCheck() {
+  const all = document.querySelectorAll('.row-check');
+  document.getElementById('checkAll').checked = all.length && [...all].every(c => c.checked);
+}
+
+// ---------- 弹窗 ----------
+function openCreate(id) {
+  document.getElementById('formTitle').textContent = id ? '编辑工单' : '新建工单';
+  const r = id ? rows.find(x => x.id === id) : null;
+  document.getElementById('f-name').value = r ? r.name : '';
+  document.getElementById('f-owner').value = r ? r.owner : '';
+  document.getElementById('f-amount').value = r ? r.amount : '';
+  document.getElementById('formModal').hidden = false;
+}
+function closeModal() { document.getElementById('formModal').hidden = true; clearInvalid(); }
+function clearInvalid() { document.querySelectorAll('#formModal .input').forEach(i => i.classList.remove('invalid')); }
+function submitForm() {
+  clearInvalid();
+  let ok = true;
+  ['f-name', 'f-owner'].forEach(fid => {
+    const el = document.getElementById(fid);
+    if (!el.value.trim()) { el.classList.add('invalid'); ok = false; }
+  });
+  if (!ok) return;
+  showToast('success', '保存成功');
+  closeModal();
+  renderTable();
+}
+
+// ---------- 删除确认 ----------
+let pendingId = null;
+function openConfirm(id) { pendingId = id; document.getElementById('confirmModal').hidden = false; }
+function closeConfirm() { document.getElementById('confirmModal').hidden = true; pendingId = null; }
+function doDelete() {
+  rows = rows.filter(r => r.id !== pendingId);
+  closeConfirm();
+  showToast('success', '已删除');
+  renderTable();
+}
+
+// ---------- Toast ----------
+function showToast(type, msg) {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i><span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ---------- 初始化：骨架屏 → 数据 ----------
+function showSkeleton() {
+  document.getElementById('tbody').innerHTML = Array.from({ length: 6 }).map(() =>
+    '<tr><td colspan="8"><div class="skeleton-bar"></div></td></tr>').join('');
+}
+showSkeleton();
+setTimeout(renderTable, 900);
+</script>
+</body>
+</html>

@@ -17,7 +17,9 @@ b-end-prototype/
 │   ├── design-system.md        # 色彩 / 字体 / 布局 / 数据占位 / 列表对齐规范
 │   └── components.md           # 9 类组件规格 + 可复用 HTML 片段
 └── assets/
-    └── template.html           # 完整可运行脚手架（复制后按场景填充）
+    ├── template.html           # 完整可运行脚手架（复制后按场景填充）
+    └── examples/
+        └── 售后工单管理.html     # 示例页：任务状态色 + 图标居左统计卡 + 金额右对齐
 ```
 
 ## 如何使用
